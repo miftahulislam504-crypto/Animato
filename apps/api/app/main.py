@@ -31,7 +31,7 @@ async def lifespan(_: FastAPI):
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title="Story-to-Video API", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="Animato API", version="0.1.0", lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.cors_origins),

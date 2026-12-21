@@ -11,19 +11,19 @@ html {
 }
 
 body {
-  background: #ffffff;
-  color: #000000;
+  background: #f4f6ff;
+  color: #13205a;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 ::selection {
-  background: #000000;
+  background: #2f63f0;
   color: #ffffff;
 }
 
 :focus-visible {
-  outline: 2px solid #000000;
+  outline: 2px solid #2f63f0;
   outline-offset: 3px;
 }
 
@@ -46,3 +46,9 @@ body {
   background-position: right 1rem center;
   background-size: 1rem;
 }
+
+.bg-black { background-color: #2f63f0; }
+video.bg-black { background-color: #000; }
+.border-black { border-color: #2f63f0; }
+.accent-black { accent-color: #2f63f0; }
+.card { border: 1px solid #e1e6f8; border-radius: 1rem; background: #fff; box-shadow: 0 6px 20px rgb(47 99 240 / 0.07); }

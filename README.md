@@ -1,4 +1,4 @@
-# Story to Video
+# Animato
 
 বাংলা বা English গল্প থেকে narrated 2D ভিডিও তৈরির সিস্টেম। পুরো পরিকল্পনা: `story-to-video-complete-plan.md`।
 বর্তমান অবস্থা: **Phase 10 (গল্প ঠিকভাবে ভাঙা) সম্পন্ন (code level; আসল model-এ মাপা বাকি)**: কোড গল্প ভাঙে ও বক্তা খোঁজে, মডেল শুধু ইংরেজি ট্যাগ বসায়, গল্পের লেখা হুবহু থাকে; Script mode ও `[জায়গা: ...]` নির্দেশ; ঐচ্ছিক Groq; নতুন validator ও `python -m tools.eval_story`। বিস্তারিত `docs/story-engine.md`। আগে: Phase 9 (Stabilize): analyze পেছনে চলে (504 নেই), System check, বাংলা ফন্ট, input cleaner, approve gate, CI; পরিকল্পনা `docs/update-plan-v2.md`-এ। আগের: Phase 1 থেকে Phase 6 (Foundation, Story Intelligence, Voice Engine, 2D Visual Engine, Timeline ও Video Rendering, GitHub Automation) সম্পন্ন (code level); Phase 7 (9:16 ও 1:1 পালিশ, character rigging, lip-sync, character-প্রতি voice) এবং Phase 8 (emotion model ও ElevenLabs voice, batch rendering, project template) সম্পন্ন (code level)। আসল ElevenLabs ও আসল GitHub-এ চালানো বাকি। বিস্তারিত `Progress.md`-তে।

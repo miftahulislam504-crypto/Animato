@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
-import { Field, Input, Select, Textarea } from "@/components/ui/fields";
+import { Input, Select, Textarea } from "@/components/ui/fields";
 import { api } from "@/lib/api";
 import type { AspectRatio, Language } from "@/types/story";
 import type { ProjectTemplate } from "@/types/template";
@@ -23,7 +23,8 @@ function describeTemplate(template: ProjectTemplate): string {
   return parts.join(", ");
 }
 
-export function ProjectForm() {
+export function ProjectForm({ presetTemplate }: { presetTemplate?: string }) {
+  const [mode, setMode] = useState<"story" | "script">("story");
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [storyText, setStoryText] = useState("");
@@ -57,6 +58,10 @@ export function ProjectForm() {
     setDuration(chosen.target_duration_seconds === null ? "" : String(chosen.target_duration_seconds));
     if (chosen.language) setLanguage(chosen.language);
   }
+
+  useEffect(() => {
+    if (presetTemplate) chooseTemplate(presetTemplate);
+  }, [presetTemplate, templates]);
 
   async function deleteTemplate() {
     if (!template || template.builtin) return;
@@ -124,89 +129,49 @@ export function ProjectForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-8" noValidate>
-      {templates.length > 0 ? (
-        <div className="max-w-xl space-y-3">
-          <Field
-            label="Start from a template"
-            htmlFor="template"
-            hint={template ? template.description || "A saved setup." : "Optional. A template sets the shape of the video, the render settings and the emotion model."}
-          >
-            <Select id="template" value={templateId} onChange={(e) => chooseTemplate(e.target.value)}>
-              <option value="">No template</option>
-              {templates.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                  {item.builtin ? "" : " (saved)"}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          {template ? (
-            <div className="space-y-2 text-sm text-neutral-600">
-              <p>{describeTemplate(template)}.</p>
-              {!template.builtin ? (
-                <Button variant="ghost" size="sm" onClick={() => void deleteTemplate()}>
-                  Delete this template
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <div className="flex gap-2">
+        {(["story", "script"] as const).map((item) => (
+          <button key={item} type="button" aria-pressed={mode === item} onClick={() => setMode(item)}
+            className={`rounded-full px-5 py-2 text-sm font-medium ${mode === item ? "bg-black text-white" : "bg-neutral-100"}`}>
+            {item === "story" ? "From Story" : "From Script"}
+          </button>
+        ))}
+      </div>
+      <div className="grid gap-5 md:grid-cols-[1.3fr_1fr]">
+        <div className="space-y-3">
+          <Input aria-label="Title" placeholder="Video title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
+          <Textarea aria-label="Story" className="min-h-48 font-sans" value={storyText} onChange={(e) => setStoryText(e.target.value)}
+            placeholder={mode === "story" ? "Write your story here (Bengali or English)" : "Rafi: Hello!\nMina: Hi Rafi, where are you going?"} />
+          <p className="text-sm text-neutral-500">{storyText.length} characters</p>
         </div>
-      ) : null}
-
-      <Field label="Title" htmlFor="title">
-        <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
-      </Field>
-
-      <Field label="Story" htmlFor="story" hint="Paste or write the story. Bengali and English are supported.">
-        <Textarea id="story" value={storyText} onChange={(e) => setStoryText(e.target.value)} rows={14} />
-      </Field>
-
-      <div className="grid gap-8 sm:grid-cols-3">
-        <Field label="Story language" htmlFor="language">
-          <Select id="language" value={language} onChange={(e) => setLanguage(e.target.value as Language)}>
+        <div className="space-y-3">
+          <Select aria-label="Template" value={templateId} onChange={(e) => chooseTemplate(e.target.value)}>
+            <option value="">No template</option>
+            {templates.map((item) => (
+              <option key={item.id} value={item.id}>{item.name}{item.builtin ? "" : " (saved)"}</option>
+            ))}
+          </Select>
+          {template ? (
+            <p className="text-sm text-neutral-600">
+              {describeTemplate(template)}.{" "}
+              {!template.builtin ? <button type="button" className="underline" onClick={() => void deleteTemplate()}>Delete this template</button> : null}
+            </p>
+          ) : null}
+          <Select aria-label="Aspect ratio" value={aspectRatio} disabled={template !== null} onChange={(e) => setAspectRatio(e.target.value as AspectRatio)}>
+            <option value="16:9">16:9 (YouTube)</option>
+            <option value="9:16">9:16 (Reels, Shorts)</option>
+            <option value="1:1">1:1 (Square)</option>
+          </Select>
+          <Select aria-label="Story language" value={language} onChange={(e) => setLanguage(e.target.value as Language)}>
             <option value="bn">Bengali</option>
             <option value="en">English</option>
           </Select>
-        </Field>
-        <Field label="Aspect ratio" htmlFor="aspect">
-          <Select
-            id="aspect"
-            value={aspectRatio}
-            disabled={template !== null}
-            onChange={(e) => setAspectRatio(e.target.value as AspectRatio)}
-          >
-            <option value="16:9">16:9 landscape</option>
-            <option value="9:16">9:16 vertical</option>
-            <option value="1:1">1:1 square</option>
-          </Select>
-        </Field>
-        <Field label="Target duration" htmlFor="duration" hint={template ? "Set by the template." : "Seconds. Optional."}>
-          <Input
-            id="duration"
-            inputMode="numeric"
-            disabled={template !== null}
-            value={duration}
-            onChange={(e) => setDuration(e.target.value)}
-            placeholder="60"
-          />
-        </Field>
-      </div>
-
-      {error ? (
-        <p role="alert" className="border border-black px-4 py-3 text-sm">
-          {error}
-        </p>
-      ) : null}
-
-      <div className="flex items-center gap-4">
-        <Button type="submit" disabled={submitting}>
-          {submitting ? "Creating project" : "Create project"}
-        </Button>
-        <Link href="/" className={buttonClasses("ghost")}>
-          Cancel
-        </Link>
+          <Input aria-label="Target duration in seconds" inputMode="numeric" placeholder="Duration in seconds (optional)"
+            disabled={template !== null} value={duration} onChange={(e) => setDuration(e.target.value)} />
+          {error ? <p role="alert" className="rounded-lg border border-red-400 px-4 py-3 text-sm text-red-700">{error}</p> : null}
+          <Button type="submit" className="w-full" disabled={submitting}>{submitting ? "Creating project" : "Generate Video"}</Button>
+        </div>
       </div>
     </form>
   );
