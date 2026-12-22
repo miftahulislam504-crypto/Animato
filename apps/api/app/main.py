@@ -1,14 +1,16 @@
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.auth import install_auth
 from app.config import get_settings
 from app.database import connect, init_db
 from app.repositories import batches as batches_repo
 from app.repositories import projects as projects_repo
 from app.repositories import renders as renders_repo
-from app.routers import batches, github, health, jobs, projects, render, storyboard, system, templates, visual, vocabulary, voice
+from app.routers import batches, codespace, github, health, jobs, projects, render, storyboard, system, templates, visual, vocabulary, voice
 
 
 @asynccontextmanager
@@ -32,6 +34,8 @@ async def lifespan(_: FastAPI):
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title="Animato API", version="0.1.0", lifespan=lifespan)
+    # Before CORS, so that a 401 still carries the CORS headers.
+    install_auth(app, os.getenv("API_TOKEN", "").strip())
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.cors_origins),
@@ -48,6 +52,7 @@ def create_app() -> FastAPI:
     app.include_router(render.router, prefix="/api")
     app.include_router(batches.router, prefix="/api")
     app.include_router(templates.router, prefix="/api")
+    app.include_router(codespace.router, prefix="/api")
     app.include_router(github.router, prefix="/api")
     app.include_router(vocabulary.router, prefix="/api")
     return app

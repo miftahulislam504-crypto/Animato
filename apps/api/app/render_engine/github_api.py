@@ -272,6 +272,24 @@ class GitHubClient:
 
     # ---- the run -----------------------------------------------------------------------
 
+    def stop_codespace(self, name: str) -> dict:
+        """Ask GitHub to stop one of the token owner's Codespaces."""
+        import re
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+", name or "") or name in (".", ".."):
+            raise GitHubError("That is not the name of a Codespace.", 400, False)
+        url = f"{self.config.api_url.rstrip('/')}/user/codespaces/{name}/stop"
+        try:
+            return self._json("POST", url, {}, doing="Stopping the Codespace")
+        except GitHubError as exc:
+            said = {
+                401: "GitHub rejected the token. Check CODESPACE_STOP_TOKEN.",
+                403: "GitHub refused to stop the Codespace. The token needs the Codespaces lifecycle admin permission.",
+                404: "GitHub could not find this Codespace. Check its name and that the token belongs to its owner.",
+            }.get(exc.status)
+            if said:
+                raise GitHubError(said, exc.status, False) from None
+            raise
+
     def dispatch(self, inputs: Dict[str, str]) -> Optional[dict]:
         """Start the workflow. Returns {"id", "html_url"} when GitHub names the run, else None (use `find_run`)."""
         path = f"/actions/workflows/{urllib.parse.quote(self.config.workflow, safe='')}/dispatches"

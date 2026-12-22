@@ -1,6 +1,6 @@
 """Runtime settings, read from environment variables."""
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
@@ -40,6 +40,9 @@ class Settings:
     render_workers: int = 0  # 0 = one per CPU core, at most four
     # Phase 6 (rendering on GitHub Actions). Not configured unless a token and a repository are set.
     github: GitHubConfig = GitHubConfig()
+    # The Codespace this API runs in (GitHub sets CODESPACE_NAME there) and the token that may stop it.
+    codespace_name: str = ""
+    codespace_token: str = field(default="", repr=False)
     # Phase 8 (ElevenLabs voice). Not usable until an API key is set.
     elevenlabs: ElevenLabsSettings = ElevenLabsSettings()
     # Phase 9. The model's answer is streamed: `ollama_timeout_seconds` is how long Ollama may stay
@@ -96,6 +99,8 @@ def get_settings() -> Settings:
             max_rate_limit_wait_seconds=float(os.getenv("GROQ_MAX_WAIT_SECONDS", "60")),
             reasoning_effort=os.getenv("GROQ_REASONING_EFFORT", "").strip(),
         ),
+        codespace_name=os.getenv("CODESPACE_NAME", "").strip(),
+        codespace_token=os.getenv("CODESPACE_STOP_TOKEN", "").strip(),
         cors_origins=tuple(o.strip() for o in origins.split(",") if o.strip()),
         audio_dir=_resolve_path(os.getenv("AUDIO_DIR", "storage/audio")),
         voices_config_path=_resolve_path(os.getenv("VOICES_CONFIG", "models/voices.json")),

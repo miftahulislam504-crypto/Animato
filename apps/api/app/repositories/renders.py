@@ -165,3 +165,10 @@ def remote_jobs(conn) -> List[dict]:
 def delete_jobs_for_project(conn, project_id: str) -> None:
     conn.execute("DELETE FROM render_jobs WHERE project_id = ?", (project_id,))
     conn.commit()
+
+
+def lost_on_restart(conn) -> List[dict]:
+    """Renders that a restart of this machine would fail (a GitHub render that already started is not one)."""
+    rows = conn.execute("SELECT * FROM render_jobs WHERE status IN ('queued', 'running') "
+                        "AND NOT (executor = 'github' AND status = 'running' AND external_id IS NOT NULL)").fetchall()
+    return [_to_job(r) for r in rows]
