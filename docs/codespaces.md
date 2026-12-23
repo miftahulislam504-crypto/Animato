@@ -82,7 +82,3 @@ GitHub-এর **Actions** ট্যাবে **Remotion spike** বেছে **R
 ## ৮. TTS bake-off (Phase 9.9)
 
 `docs/voice-bakeoff.md` দেখুন।
-
-## API token
-
-Before making port 8000 Public, put a long random value in `.env` (`API_TOKEN=...`, for example from `openssl rand -hex 24`) and restart the API. The web app asks for it once. Set the port back to Private when you finish.
