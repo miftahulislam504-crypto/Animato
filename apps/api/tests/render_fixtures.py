@@ -65,7 +65,7 @@ def project_dict(story, aspect="16:9", language="en"):
 class Env:
     """A real project in a temporary database: placeholder voice, visual engine, render service."""
 
-    def __init__(self, test, story=None, language="en", generate_voice=True):
+    def __init__(self, test, story=None, language="en", generate_voice=True, fonts_dir=None):
         tmp = tempfile.TemporaryDirectory()
         test.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
@@ -76,7 +76,7 @@ class Env:
         self.voice = VoiceService(self.conn, registry, PROCESSOR, self.root / "audio")
         self.visual = VisualService(self.conn, self.root / "frames", FrameRasterizer())
         self.config = RenderConfig(render_dir=self.root / "render", exports_dir=self.root / "exports",
-                                   music_dir=self.root / "music", fonts_dir=self.root / "fonts", ffmpeg="ffmpeg", workers=2,
+                                   music_dir=self.root / "music", fonts_dir=fonts_dir or self.root / "fonts", ffmpeg="ffmpeg", workers=2,
                                    sfx_dir=self.root / "sfx")
         self.service = RenderService(self.conn, self.voice, self.visual, self.config)
         project = projects_repo.create_project(self.conn, title="River", story_text="A story.", language=language,

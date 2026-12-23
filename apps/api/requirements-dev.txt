@@ -2,3 +2,4 @@
 pytest>=8.0
 httpx>=0.27
 PyYAML>=6.0
+Pillow>=10.0  # test_phase13_polish measures the middle frame of every transition

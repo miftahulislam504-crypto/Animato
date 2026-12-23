@@ -6,6 +6,7 @@ token: error messages carry GitHub's own text and the status code, never a reque
 """
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -20,6 +21,9 @@ API_VERSION = "2022-11-28"
 DEFAULT_API_URL = "https://api.github.com"
 RETRY_STATUSES = (500, 502, 503, 504)
 MAX_RATE_WAIT_SECONDS = 60.0
+# What GitHub allows in a Codespace's name (letters, digits, hyphens and underscores), so a name from the
+# environment can never change the address that is called.
+CODESPACE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 
 
 class GitHubError(RenderError):
@@ -94,6 +98,15 @@ def _explain(status: int, text: str, doing: str) -> str:
         422: "GitHub did not accept the request.",
     }.get(status, f"GitHub answered with status {status}.")
     return f"{doing}: {hint}" + (f" GitHub says: {text}" if text else "")
+
+
+_CODESPACE_HINTS = {
+    401: "GitHub did not accept the token. Check CODESPACE_STOP_TOKEN and that it has not expired.",
+    403: "GitHub refused this. The token needs the permission \"Codespaces lifecycle admin\" (read and write) "
+         "and must belong to the person who owns this Codespace.",
+    404: "GitHub could not find this Codespace. It may already be stopped or deleted, or the token belongs to "
+         "someone else.",
+}
 
 
 class GitHubClient:
@@ -312,6 +325,33 @@ class GitHubClient:
 
     def cancel_run(self, run_id: int) -> None:
         self._json("POST", f"/actions/runs/{int(run_id)}/cancel", doing="Stopping the workflow run")
+
+    # ---- the Codespace -----------------------------------------------------------------
+
+    def stop_codespace(self, name: str) -> dict:
+        """Ask GitHub to stop the Codespace `name` of the token's user (`POST /user/codespaces/{name}/stop`).
+
+        Not a call on the render repository: the address is built here, from the API address alone. GitHub's own
+        wording for a refusal is replaced by what to do about it, because the usual cause is a token without
+        the "Codespaces lifecycle admin" permission or one that has expired.
+        """
+        if not CODESPACE_NAME.fullmatch(name or ""):
+            raise GitHubError("Stopping the Codespace: that is not the name of a Codespace.")
+        url = f"{self.config.api_url.rstrip('/')}/user/codespaces/{name}/stop"
+        doing = "Stopping the Codespace"
+        try:
+            with self._request("POST", url, doing=doing) as response:
+                raw = response.read()
+        except GitHubError as exc:
+            hint = _CODESPACE_HINTS.get(exc.status or 0)
+            if hint is None:
+                raise
+            raise GitHubError(f"{doing}: {hint}", exc.status, exc.retryable) from None
+        try:
+            data = json.loads(raw.decode("utf-8")) if raw else {}
+        except ValueError:
+            data = {}
+        return data if isinstance(data, dict) else {}
 
     # ---- the result --------------------------------------------------------------------
 

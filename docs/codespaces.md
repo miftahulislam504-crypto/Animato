@@ -82,3 +82,22 @@ GitHub-এর **Actions** ট্যাবে **Remotion spike** বেছে **R
 ## ৮. TTS bake-off (Phase 9.9)
 
 `docs/voice-bakeoff.md` দেখুন।
+
+## ৯. পাতা থেকে Codespace বন্ধ করা
+
+Codespace চালু থাকলে আপনার বিনামূল্যের ঘণ্টা খরচ হয়, আর নিজে বন্ধ হয় অনেকক্ষণ কিছু না করলে। Codespace-এর ভেতরে চালালে পাতার ওপরে একটি পাতলা বার দেখায়, তাতে **Stop Codespace** বাটন থাকে (Codespace-এর বাইরে বারটি দেখায়ই না)।
+
+**একবার সাজানো:**
+
+1. https://github.com/settings/personal-access-tokens-এ একটি fine-grained token বানান; account permission-এ **Codespaces lifecycle admin** (read and write) দিন।
+2. repo-র **Settings → Secrets and variables → Codespaces**-এ `CODESPACE_STOP_TOKEN` নামে সেটি রাখুন (repo-তে বা `.env` ফাইলে নয়)।
+3. Codespace নতুন করে খুলুন বা API restart করুন। token না থাকলে বার বলে কোন setting বাকি।
+
+**বাটন চাপলে:**
+
+- বন্ধ করলে চলমান কাজ হারাতে পারে: এই কম্পিউটারে চলা render, শুরু হওয়ার অপেক্ষায় থাকা batch item, আর চলমান story analysis। এগুলো থাকলে পাতা তালিকা দেখিয়ে জিজ্ঞেস করে; আপনি চাইলে তবু বন্ধ করা যায়।
+- GitHub Actions-এ চলতে থাকা render এই কম্পিউটারের ওপর নির্ভর করে না, তাই সেটি বাধা নয়।
+- অন্য কোনো ওয়েবসাইট থেকে এই অনুরোধ পাঠানো যায় না: শুধু `CORS_ORIGINS`-এ থাকা ঠিকানার পাতা পারে।
+- token কোনো উত্তরে, log-এ বা ত্রুটির বার্তায় আসে না।
+
+আবার কাজ করতে github.com/codespaces থেকে Codespace চালু করুন। (GitHub-এর সঙ্গে এই ডাক আসল GitHub-এ চালিয়ে দেখা হয়নি; test-এ GitHub-এর নথি দেখে বানানো একটি নকল সার্ভার ব্যবহার হয়েছে।)

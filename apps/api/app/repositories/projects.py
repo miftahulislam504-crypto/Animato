@@ -198,3 +198,10 @@ def interrupt_jobs(conn) -> int:
         "WHERE status IN ('queued', 'running')", (_now(),))
     conn.commit()
     return cursor.rowcount
+
+
+def unfinished_jobs(conn) -> list:
+    """Jobs a restart would end: the ones `interrupt_jobs` marks failed (they run inside this process)."""
+    rows = conn.execute("SELECT id FROM generation_jobs WHERE status IN ('queued', 'running') "
+                        "ORDER BY created_at, rowid").fetchall()
+    return [get_job(conn, row["id"]) for row in rows]

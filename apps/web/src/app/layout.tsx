@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Hind_Siliguri, Noto_Serif_Bengali } from "next/font/google";
 import { AppShell } from "@/components/app-shell";
+import { StopCodespace } from "@/components/stop-codespace";
 import { SystemCheck } from "@/components/system-check";
 import "./globals.css";
 
@@ -30,7 +31,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${latin.variable} ${ui.variable} ${read.variable}`}>
       <body className="font-sans">
-        <AppShell status={<SystemCheck />}>{children}</AppShell>
+        <AppShell
+          status={
+            <>
+              <SystemCheck />
+              <StopCodespace />
+            </>
+          }
+        >
+          {children}
+        </AppShell>
       </body>
     </html>
   );

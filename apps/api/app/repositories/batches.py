@@ -109,3 +109,12 @@ def interrupt_unstarted(conn) -> int:
         ("The API restarted before this item started rendering.", now)).rowcount
     conn.commit()
     return first + second
+
+
+def waiting_items(conn) -> List[dict]:
+    """Batch items that no restart would carry on: the ones `interrupt_unstarted` cancels or fails (queued, or
+    running without a job yet). An item that already has its render job is counted with that render instead."""
+    rows = conn.execute(
+        "SELECT * FROM render_batch_items WHERE status = 'queued' OR (status = 'running' AND job_id IS NULL) "
+        "ORDER BY batch_id, position").fetchall()
+    return [_item(r) for r in rows]

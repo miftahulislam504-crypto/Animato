@@ -155,6 +155,16 @@ def interrupt_active(conn, keep_remote: bool = False) -> int:
     return cursor.rowcount
 
 
+def lost_on_restart(conn) -> List[dict]:
+    """Renders that a restart (or stopping the machine) would end: the same ones `interrupt_active(keep_remote=True)`
+    fails. A render that is already running on GitHub is not among them; one that is still waiting to be handed
+    over to GitHub is."""
+    rows = conn.execute("SELECT * FROM render_jobs WHERE status IN ('queued', 'running') "
+                        "AND NOT (executor = 'github' AND status = 'running' AND external_id IS NOT NULL) "
+                        "ORDER BY created_at").fetchall()
+    return [_to_job(r) for r in rows]
+
+
 def remote_jobs(conn) -> List[dict]:
     """GitHub jobs that were started on GitHub and have not finished."""
     rows = conn.execute("SELECT * FROM render_jobs WHERE executor = 'github' AND status = 'running' "

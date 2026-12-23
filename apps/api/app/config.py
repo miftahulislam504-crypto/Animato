@@ -1,6 +1,6 @@
 """Runtime settings, read from environment variables."""
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
@@ -57,6 +57,11 @@ class Settings:
     llm_cache_enabled: bool = True        # cloud answers the engine accepted are kept, so a rerun is free
     llm_cache_dir: Path = ROOT_DIR / "storage" / "llm_cache"
     groq: GroqSettings = GroqSettings()
+    # Stopping the Codespace this API runs in, from the page (see app/codespace.py). `codespace_name` is set by
+    # Codespaces itself (CODESPACE_NAME); outside a Codespace it is empty and the page shows no button. The token
+    # is its own secret and is kept out of `repr`, so it cannot end up in a log line or a traceback.
+    codespace_name: str = ""
+    codespace_token: str = field(default="", repr=False)
 
 
 def _flag(name: str, default: bool) -> bool:
@@ -122,6 +127,8 @@ def get_settings() -> Settings:
             callback_url=os.getenv("GITHUB_CALLBACK_URL", "").strip().rstrip("/"),
             callback_secret=os.getenv("GITHUB_CALLBACK_SECRET", "").strip(),
         ),
+        codespace_name=os.getenv("CODESPACE_NAME", "").strip(),
+        codespace_token=os.getenv("CODESPACE_STOP_TOKEN", "").strip(),
         elevenlabs=ElevenLabsSettings(
             api_key=os.getenv("ELEVENLABS_API_KEY", "").strip(),
             api_url=os.getenv("ELEVENLABS_API_URL", ELEVENLABS_API_URL).strip().rstrip("/"),

@@ -9,6 +9,7 @@ import type {
   StoryStats,
 } from "@/types/project";
 import type { SystemCheckReport } from "@/types/system";
+import type { CodespaceStatus, CodespaceStopResult } from "@/types/codespace";
 import type { Character, Scene } from "@/types/story";
 import type {
   AssetKind,
@@ -237,6 +238,10 @@ export const api = {
   deleteTemplate: (id: string) => request<void>(`/api/templates/${id}`, { method: "DELETE" }),
   useTemplate: (id: string, input: UseTemplateInput) =>
     request<ProjectFromTemplate>(`/api/templates/${id}/projects`, { method: "POST", body: JSON.stringify(input) }),
+  codespaceStatus: () => request<CodespaceStatus>("/api/codespace"),
+  /** Asks GitHub to stop the Codespace the API runs in. Refused with 409 while work would be lost, unless `force`. */
+  stopCodespace: (force = false) =>
+    request<CodespaceStopResult>("/api/codespace/stop", { method: "POST", body: JSON.stringify({ force }) }),
 };
 
 /** Audio and subtitle files are fetched by the browser directly, so they are plain URLs. */

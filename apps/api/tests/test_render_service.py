@@ -22,6 +22,9 @@ READY = AudioProcessor().available() and FrameRasterizer().available()
 
 
 BENGALI = "নদীটি এক রাতেই রাস্তাটিকে গিলে ফেলেছিল।"
+# The font the project ships with. A machine without any Bengali font (a fresh CI runner, say) must still run the
+# Bengali test, not skip it: CI counts a skipped test as a failure.
+BUNDLED_FONTS = Path(__file__).resolve().parents[3] / "assets" / "fonts"
 
 
 def streams(path):
@@ -156,7 +159,6 @@ class RenderTests(unittest.TestCase):
         self.assertTrue(any("font" in w for w in done["result"]["warnings"]), done["result"]["warnings"])
         self.assertIn("subtitle:mov_text", streams(Path(done["output_dir"]) / "video.mp4"))
 
-    @unittest.skipUnless(find_font(BENGALI), "no installed font covers Bengali")
     def test_a_bengali_story_gets_its_subtitles_drawn_into_the_picture(self):
         story = three_scene_story()
         story["language"] = "bn"
@@ -164,7 +166,8 @@ class RenderTests(unittest.TestCase):
             scene["narration"] = BENGALI + " ভোরের আলোয় সবকিছু ধূসর দেখাচ্ছিল।"
             for line in scene["dialogue"]:
                 line["text"] = "আমরা কি এখনও পার হতে পারব?"
-        env = Env(self, story=story, language="bn")
+        self.assertIsNotNone(find_font(BENGALI, [BUNDLED_FONTS]), "the bundled font must cover Bengali")
+        env = Env(self, story=story, language="bn", fonts_dir=BUNDLED_FONTS)
         env.service.save_settings(env.project_id, {"music": "off", "ambience": False, "subtitles": "burned"})
         done = env.service.run_job(env.service.create_job(env.project, "preview")["id"])
         self.assertEqual(done["status"], "succeeded", done["log"])
