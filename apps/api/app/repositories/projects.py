@@ -3,7 +3,7 @@ import json
 import sqlite3
 import uuid
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import Optional
 
 SUMMARY_COLUMNS = "id, title, language, aspect_ratio, status, created_at, updated_at"
 
@@ -198,8 +198,3 @@ def interrupt_jobs(conn) -> int:
         "WHERE status IN ('queued', 'running')", (_now(),))
     conn.commit()
     return cursor.rowcount
-
-
-def unfinished_jobs(conn) -> List[dict]:
-    """Story analyses that are queued or running; a restart fails them."""
-    return [dict(r) for r in conn.execute("SELECT * FROM generation_jobs WHERE status IN ('queued', 'running')").fetchall()]

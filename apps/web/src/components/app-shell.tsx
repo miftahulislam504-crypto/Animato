@@ -24,7 +24,6 @@ export function AppShell({ children, status }: { children: ReactNode; status: Re
   const path = usePathname();
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const section = path === "/projects/new" ? path : path.startsWith("/projects/") ? "/#projects" : path.startsWith("/batches") ? "/batches" : path;
   return (
     <SearchContext.Provider value={query}>
       <div className="lg:flex">
@@ -35,7 +34,7 @@ export function AppShell({ children, status }: { children: ReactNode; status: Re
           </Link>
           <nav className="flex gap-2 overflow-x-auto lg:flex-col">
             {NAV.map(([label, href, icon]) => {
-              const active = href === section;
+              const active = href === path;
               const cls = `flex shrink-0 items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium ${active ? "bg-black text-white shadow-lg" : href ? "hover:bg-neutral-100" : "text-neutral-400"}`;
               const body = (
                 <>
@@ -44,7 +43,7 @@ export function AppShell({ children, status }: { children: ReactNode; status: Re
                 </>
               );
               return href ? (
-                <Link key={label} href={href} className={cls} aria-current={active ? "page" : undefined}>{body}</Link>
+                <Link key={label} href={href} className={cls}>{body}</Link>
               ) : (
                 <span key={label} className={cls} aria-disabled="true" title="Coming soon">{body}</span>
               );

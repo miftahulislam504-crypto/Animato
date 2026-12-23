@@ -23,11 +23,7 @@ function describeTemplate(template: ProjectTemplate): string {
   return parts.join(", ");
 }
 
-export function ProjectForm({ presetTemplate, onTemplateChange, onTemplateDeleted }: {
-  presetTemplate?: string;
-  onTemplateChange?: (id: string) => void;
-  onTemplateDeleted?: (id: string) => void;
-}) {
+export function ProjectForm({ presetTemplate }: { presetTemplate?: string }) {
   const [mode, setMode] = useState<"story" | "script">("story");
   const router = useRouter();
   const [title, setTitle] = useState("");
@@ -74,8 +70,6 @@ export function ProjectForm({ presetTemplate, onTemplateChange, onTemplateDelete
       await api.deleteTemplate(template.id);
       setTemplates((current) => current.filter((item) => item.id !== template.id));
       setTemplateId("");
-      onTemplateChange?.("");
-      onTemplateDeleted?.(template.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The template could not be deleted.");
     }
@@ -152,7 +146,7 @@ export function ProjectForm({ presetTemplate, onTemplateChange, onTemplateDelete
           <p className="text-sm text-neutral-500">{storyText.length} characters</p>
         </div>
         <div className="space-y-3">
-          <Select aria-label="Template" value={templateId} onChange={(e) => { chooseTemplate(e.target.value); onTemplateChange?.(e.target.value); }}>
+          <Select aria-label="Template" value={templateId} onChange={(e) => chooseTemplate(e.target.value)}>
             <option value="">No template</option>
             {templates.map((item) => (
               <option key={item.id} value={item.id}>{item.name}{item.builtin ? "" : " (saved)"}</option>

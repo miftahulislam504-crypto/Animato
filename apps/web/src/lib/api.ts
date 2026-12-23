@@ -8,7 +8,6 @@ import type {
   StoryboardCheck,
   StoryStats,
 } from "@/types/project";
-import type { CodespaceStatus, CodespaceStopResult } from "@/types/codespace";
 import type { SystemCheckReport } from "@/types/system";
 import type { Character, Scene } from "@/types/story";
 import type {
@@ -36,26 +35,6 @@ import type {
 } from "@/types/voice";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
-const TOKEN_KEY = "animato.token";
-let mediaKey = "";
-
-export function saveToken(token: string) {
-  try { localStorage.setItem(TOKEN_KEY, token); } catch { /* storage is blocked */ }
-}
-
-function authHeader(): Record<string, string> {
-  let token = "";
-  try { token = localStorage.getItem(TOKEN_KEY) ?? ""; } catch { /* storage is blocked */ }
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
-
-/** Fetches the read-only key for media URLs. Throws an ApiError 401 when the token is missing or wrong. */
-export async function signIn() {
-  mediaKey = (await request<{ key: string }>("/api/auth/media-key")).key;
-}
-
-const media = (url: string) => (mediaKey ? `${url}${url.includes("?") ? "&" : "?"}key=${mediaKey}` : url);
 
 export class ApiError extends Error {
   status: number;
@@ -98,7 +77,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     response = await fetch(`${API_URL}${path}`, {
       ...init,
-      headers: { "Content-Type": "application/json", ...authHeader(), ...init?.headers },
+      headers: { "Content-Type": "application/json", ...init?.headers },
       cache: "no-store",
     });
   } catch {
@@ -123,9 +102,6 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   health: () => request<LlmHealth>("/api/health"),
-  codespaceStatus: () => request<CodespaceStatus>("/api/codespace"),
-  stopCodespace: (force = false) =>
-    request<CodespaceStopResult>("/api/codespace/stop", { method: "POST", body: JSON.stringify({ force }) }),
   systemCheck: () => request<SystemCheckReport>("/api/system-check"),
   listProjects: () => request<ProjectSummary[]>("/api/projects"),
   getProject: (id: string) => request<Project>(`/api/projects/${id}`),
@@ -266,25 +242,23 @@ export const api = {
 /** Audio and subtitle files are fetched by the browser directly, so they are plain URLs. */
 export const files = {
   segmentAudio: (id: string, segmentId: string, version: string | null) =>
-    media(`${API_URL}/api/projects/${id}/voice/segments/${segmentId}/audio?v=${version ?? ""}`),
+    `${API_URL}/api/projects/${id}/voice/segments/${segmentId}/audio?v=${version ?? ""}`,
   sceneAudio: (id: string, sceneId: string, version: string) =>
-    media(`${API_URL}/api/projects/${id}/voice/scenes/${sceneId}/audio?v=${version}`),
+    `${API_URL}/api/projects/${id}/voice/scenes/${sceneId}/audio?v=${version}`,
   /** One of the three test lines of a voice. `version` changes when the lines are made again. */
   voiceTest: (voiceId: string, number: number, version: string) =>
-    media(`${API_URL}/api/voices/${encodeURIComponent(voiceId)}/test/${number}/audio?v=${encodeURIComponent(version)}`),
-  subtitles: (id: string) =>
-    media(`${API_URL}/api/projects/${id}/subtitles.srt`),
+    `${API_URL}/api/voices/${encodeURIComponent(voiceId)}/test/${number}/audio?v=${encodeURIComponent(version)}`,
+  subtitles: (id: string) => `${API_URL}/api/projects/${id}/subtitles.srt`,
   /** `progress` 0 is the start of the camera move and 1 the end; `animated` is a looping preview. */
   frameSvg: (id: string, sceneId: string, options: { progress?: number; animated?: boolean; version: string }) =>
-    media(`${API_URL}/api/projects/${id}/visual/scenes/${sceneId}/frame.svg` +
-    `?progress=${options.progress ?? 0}&animated=${options.animated ? "true" : "false"}&v=${options.version}`),
+    `${API_URL}/api/projects/${id}/visual/scenes/${sceneId}/frame.svg` +
+    `?progress=${options.progress ?? 0}&animated=${options.animated ? "true" : "false"}&v=${options.version}`,
   framePng: (id: string, sceneId: string, version: string) =>
-    media(`${API_URL}/api/projects/${id}/visual/scenes/${sceneId}/frame.png?v=${version}`),
+    `${API_URL}/api/projects/${id}/visual/scenes/${sceneId}/frame.png?v=${version}`,
   visualAsset: (id: string, assetId: string, version: string) =>
-    media(`${API_URL}/api/projects/${id}/visual/assets/${assetId}?v=${version}`),
+    `${API_URL}/api/projects/${id}/visual/assets/${assetId}?v=${version}`,
   /** A file of a finished render. The server supports byte ranges, so a <video> can seek in it. */
   renderFile: (jobId: string, name: string, download = false) =>
-    media(`${API_URL}/api/render-jobs/${jobId}/files/${name}${download ? "?download=true" : ""}`),
-  renderLog: (jobId: string) =>
-    media(`${API_URL}/api/render-jobs/${jobId}/log`),
+    `${API_URL}/api/render-jobs/${jobId}/files/${name}${download ? "?download=true" : ""}`,
+  renderLog: (jobId: string) => `${API_URL}/api/render-jobs/${jobId}/log`,
 };

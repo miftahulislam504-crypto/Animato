@@ -34,8 +34,7 @@ export default function DashboardPage() {
   useEffect(load, [load]);
 
   const all = projects ?? [];
-  // The API lists by updated_at, newest first. A search looks through every project.
-  const shown = query ? all.filter((p) => p.title.toLowerCase().includes(query.toLowerCase())) : all.slice(0, 8);
+  const shown = all.filter((p) => p.title.toLowerCase().includes(query.toLowerCase()));
   const stats = [
     ["Total projects", all.length],
     ["Bengali", all.filter((p) => p.language === "bn").length],
@@ -58,8 +57,7 @@ export default function DashboardPage() {
 
       <section className="card p-5">
         <h2 className="mb-4 text-xl font-semibold">✨ Create Your Video</h2>
-        <ProjectForm presetTemplate={preset} onTemplateChange={setPreset}
-          onTemplateDeleted={(id) => setTemplates((current) => current.filter((t) => t.id !== id))} />
+        <ProjectForm presetTemplate={preset} />
       </section>
 
       <section className="card p-5">
