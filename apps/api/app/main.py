@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.auth import install_auth
 from app.config import get_settings
 from app.database import connect, init_db
 from app.repositories import batches as batches_repo
@@ -32,6 +33,9 @@ async def lifespan(_: FastAPI):
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title="Animato API", version="0.1.0", lifespan=lifespan)
+    # Before CORS on purpose: the middleware added last runs first, and a 401 without the CORS headers
+    # reaches the page as a network error, so it could not ask for the token.
+    install_auth(app, settings.api_token)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.cors_origins),

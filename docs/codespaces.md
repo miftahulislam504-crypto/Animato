@@ -53,6 +53,14 @@ Browser-এ web app (`...-3000...`) API-কে (`...-8000...`) অন্য ঠ�
 
 এরপর পাতার ওপরের **System check** বারে "Check again" চাপুন। (Public port যে-কেউ ঠিকানা জানলে খুলতে পারে; কাজ শেষে আবার Private করে দিন, বা Codespace বন্ধ করুন।)
 
+**Public port ব্যবহার করলে `API_TOKEN` দিন** (না দিলে ঠিকানা জানা যে-কেউ প্রজেক্ট দেখতে ও মুছতে পারবে):
+
+1. repo-র **Settings → Secrets and variables → Codespaces**-এ `API_TOKEN` নামে একটি লম্বা এলোমেলো মান রাখুন (ইংরেজি অক্ষর ও সংখ্যা)।
+2. Codespace বন্ধ করে আবার চালু করুন, তারপর API চালান।
+3. web page একবার token চাইবে; browser সেটি মনে রাখে।
+
+token চালু থাকলে `/docs` পাতা browser-এ খোলে না। GitHub runner-এর callback-এ token লাগে না, সেটি নিজের secret দিয়ে সই করা।
+
 ## ৪. পাতার ওপরের System check
 
 - **সবুজ/ভরা বিন্দু:** সব ঠিক। বিন্দু ফাঁপা ও লেখা "problem": কোনো দরকারি জিনিস নেই। "Details" চেপে প্রতিটির কারণ ও "What to do" দেখুন।

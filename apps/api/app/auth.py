@@ -5,6 +5,8 @@ import hmac
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.render_engine.github_runner import CALLBACK_PATH
+
 
 def _same(a: str, b: str) -> bool:
     return hmac.compare_digest(a.encode(), b.encode())
@@ -24,6 +26,8 @@ def install_auth(app: FastAPI, token: str) -> None:
     @app.middleware("http")
     async def require_token(request: Request, call_next):
         ok = request.method == "OPTIONS" or _same(request.headers.get("authorization", ""), f"Bearer {token}")
+        # A GitHub runner does not have the token. Its callback is signed, and the route checks the signature.
+        ok = ok or (request.method == "POST" and request.url.path == CALLBACK_PATH)
         if not ok and request.method in ("GET", "HEAD") and request.url.path != "/api/auth/media-key":
             ok = _same(request.query_params.get("key", ""), key)
         if not ok:

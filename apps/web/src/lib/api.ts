@@ -73,12 +73,54 @@ function describeError(status: number, body: unknown): string {
   return `The request failed with status ${status}.`;
 }
 
+// The shared API token (API_TOKEN on the server). Kept in this browser; the variable covers a browser
+// that refuses storage.
+const TOKEN_KEY = "animato.apiToken";
+let memoryToken = "";
+/** Read-only key for addresses the browser loads by itself. Empty when the API asks for no token. */
+let mediaKey = "";
+
+function readToken(): string {
+  if (memoryToken) return memoryToken;
+  try {
+    return window.localStorage.getItem(TOKEN_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function saveToken(token: string): void {
+  memoryToken = token;
+  try {
+    window.localStorage.setItem(TOKEN_KEY, token);
+  } catch {
+    // No storage: the token lasts until the page is reloaded.
+  }
+}
+
+/** Checks the saved token and fetches the media key. Throws ApiError 401 when the token is missing or wrong. */
+export async function signIn(): Promise<void> {
+  const { key } = await request<{ key: string }>("/api/auth/media-key");
+  mediaKey = key;
+}
+
+/** <img>, <audio>, <video> and links cannot send headers, so their addresses carry the read-only key. */
+function mediaUrl(path: string): string {
+  if (!mediaKey) return `${API_URL}${path}`;
+  return `${API_URL}${path}${path.includes("?") ? "&" : "?"}key=${mediaKey}`;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
+  const token = readToken();
   try {
     response = await fetch(`${API_URL}${path}`, {
       ...init,
-      headers: { "Content-Type": "application/json", ...init?.headers },
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...init?.headers,
+      },
       cache: "no-store",
     });
   } catch {
@@ -247,23 +289,25 @@ export const api = {
 /** Audio and subtitle files are fetched by the browser directly, so they are plain URLs. */
 export const files = {
   segmentAudio: (id: string, segmentId: string, version: string | null) =>
-    `${API_URL}/api/projects/${id}/voice/segments/${segmentId}/audio?v=${version ?? ""}`,
+    mediaUrl(`/api/projects/${id}/voice/segments/${segmentId}/audio?v=${version ?? ""}`),
   sceneAudio: (id: string, sceneId: string, version: string) =>
-    `${API_URL}/api/projects/${id}/voice/scenes/${sceneId}/audio?v=${version}`,
+    mediaUrl(`/api/projects/${id}/voice/scenes/${sceneId}/audio?v=${version}`),
   /** One of the three test lines of a voice. `version` changes when the lines are made again. */
   voiceTest: (voiceId: string, number: number, version: string) =>
-    `${API_URL}/api/voices/${encodeURIComponent(voiceId)}/test/${number}/audio?v=${encodeURIComponent(version)}`,
-  subtitles: (id: string) => `${API_URL}/api/projects/${id}/subtitles.srt`,
+    mediaUrl(`/api/voices/${encodeURIComponent(voiceId)}/test/${number}/audio?v=${encodeURIComponent(version)}`),
+  subtitles: (id: string) => mediaUrl(`/api/projects/${id}/subtitles.srt`),
   /** `progress` 0 is the start of the camera move and 1 the end; `animated` is a looping preview. */
   frameSvg: (id: string, sceneId: string, options: { progress?: number; animated?: boolean; version: string }) =>
-    `${API_URL}/api/projects/${id}/visual/scenes/${sceneId}/frame.svg` +
-    `?progress=${options.progress ?? 0}&animated=${options.animated ? "true" : "false"}&v=${options.version}`,
+    mediaUrl(
+      `/api/projects/${id}/visual/scenes/${sceneId}/frame.svg` +
+        `?progress=${options.progress ?? 0}&animated=${options.animated ? "true" : "false"}&v=${options.version}`,
+    ),
   framePng: (id: string, sceneId: string, version: string) =>
-    `${API_URL}/api/projects/${id}/visual/scenes/${sceneId}/frame.png?v=${version}`,
+    mediaUrl(`/api/projects/${id}/visual/scenes/${sceneId}/frame.png?v=${version}`),
   visualAsset: (id: string, assetId: string, version: string) =>
-    `${API_URL}/api/projects/${id}/visual/assets/${assetId}?v=${version}`,
+    mediaUrl(`/api/projects/${id}/visual/assets/${assetId}?v=${version}`),
   /** A file of a finished render. The server supports byte ranges, so a <video> can seek in it. */
   renderFile: (jobId: string, name: string, download = false) =>
-    `${API_URL}/api/render-jobs/${jobId}/files/${name}${download ? "?download=true" : ""}`,
-  renderLog: (jobId: string) => `${API_URL}/api/render-jobs/${jobId}/log`,
+    mediaUrl(`/api/render-jobs/${jobId}/files/${name}${download ? "?download=true" : ""}`),
+  renderLog: (jobId: string) => mediaUrl(`/api/render-jobs/${jobId}/log`),
 };

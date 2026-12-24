@@ -62,6 +62,8 @@ class Settings:
     # is its own secret and is kept out of `repr`, so it cannot end up in a log line or a traceback.
     codespace_name: str = ""
     codespace_token: str = field(default="", repr=False)
+    # The shared token the web page must send (see app/auth.py). Empty: the API is open, as on a laptop.
+    api_token: str = field(default="", repr=False)
 
 
 def _flag(name: str, default: bool) -> bool:
@@ -129,6 +131,7 @@ def get_settings() -> Settings:
         ),
         codespace_name=os.getenv("CODESPACE_NAME", "").strip(),
         codespace_token=os.getenv("CODESPACE_STOP_TOKEN", "").strip(),
+        api_token=os.getenv("API_TOKEN", "").strip(),
         elevenlabs=ElevenLabsSettings(
             api_key=os.getenv("ELEVENLABS_API_KEY", "").strip(),
             api_url=os.getenv("ELEVENLABS_API_URL", ELEVENLABS_API_URL).strip().rstrip("/"),

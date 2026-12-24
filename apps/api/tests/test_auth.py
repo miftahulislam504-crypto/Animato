@@ -23,3 +23,10 @@ def _check(client):
     assert client.delete(f"/api/projects/x?key={key}").status_code == 401
     preflight = {"Origin": "http://localhost:3000", "Access-Control-Request-Method": "DELETE"}
     assert client.options("/api/projects/x", headers=preflight).status_code == 200
+    # The page must be able to read the 401, or it cannot ask for the token.
+    refused = client.get("/api/auth/media-key", headers={"Origin": "http://localhost:3000"})
+    assert refused.status_code == 401
+    assert refused.headers["access-control-allow-origin"] == "http://localhost:3000"
+    # A GitHub runner has no token: its callback reaches the route, which checks its own signature.
+    callback = client.post("/api/render-callbacks/github", content=b"{}")
+    assert callback.json()["detail"] != "A valid API token is required."
