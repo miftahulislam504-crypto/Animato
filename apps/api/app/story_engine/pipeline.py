@@ -13,7 +13,7 @@ from typing import Callable, Dict, List, Optional, Sequence
 from pydantic import ValidationError
 
 from app.llm.base import (
-    LLMAuthError, LLMCancelledError, LLMClient, LLMInvalidOutputError, LLMRateLimitError, LLMResponseError,
+    LLMAuthError, LLMCancelledError, LLMClient, LLMCrashError, LLMInvalidOutputError, LLMRateLimitError, LLMResponseError,
     accept_last, with_limits,
 )
 from app.schemas.story import Language
@@ -51,8 +51,9 @@ class EngineResult(AnalysisResult):
 
 
 def _is_hard(exc: Exception) -> bool:
-    """An error that asking again will not fix: the person must act (key, limit)."""
-    return isinstance(exc, (LLMAuthError, LLMRateLimitError))
+    """An error that asking again will not fix: the person must act (key, limit, or a model that crashed
+    even after the client tried every lighter setting)."""
+    return isinstance(exc, (LLMAuthError, LLMRateLimitError, LLMCrashError))
 
 
 def _is_bad_answer(exc: Exception) -> bool:

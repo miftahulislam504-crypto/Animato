@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from app.llm.base import (
-    LLMAuthError, LLMCancelledError, LLMClient, LLMRateLimitError, LLMResponseError, LLMTimeoutError,
+    LLMAuthError, LLMCancelledError, LLMClient, LLMCrashError, LLMRateLimitError, LLMResponseError, LLMTimeoutError,
     LLMUnavailableError, bind_hooks, provider_of,
 )
 from app.render_engine.jobs import RenderJobs, open_connection
@@ -52,6 +52,9 @@ def failure_text(exc: Exception, model: str = "", provider: str = "ollama") -> s
         if cloud:
             return f"{exc} Check the internet connection, or set LLM_PROVIDER=ollama to use the local model."
         return f"{exc} Start Ollama (run `ollama serve`) and open System check to see what else is missing."
+    if isinstance(exc, LLMCrashError):
+        return (f"{exc} The model process crashed even with lighter settings, most likely because memory ran out. "
+                "Restart Ollama, then use a smaller model (OLLAMA_MODEL=qwen2.5:1.5b) or LLM_PROVIDER=groq.")
     if isinstance(exc, LLMResponseError):
         text = str(exc)
         if not cloud and "not found" in text.lower() and model:

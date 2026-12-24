@@ -25,6 +25,11 @@ class LLMInvalidOutputError(LLMResponseError):
     so the story engine treats it as a bad answer and not as a service that is down."""
 
 
+class LLMCrashError(LLMResponseError):
+    """The local model process died while answering (Ollama says "unexpected EOF"). The usual reasons are too
+    little free memory, or a crash while the answer was being held to a JSON schema."""
+
+
 class LLMRateLimitError(LLMResponseError):
     """The provider refused because a limit was reached (requests or tokens per minute or day).
     `retry_after` is how many seconds it asked us to wait, when it said."""
