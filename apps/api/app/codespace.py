@@ -7,8 +7,8 @@ page offers a button for it. Stopping ends everything inside the machine, so two
   the answer is "no" unless the person insists (`force`);
 * that the caller is allowed: a page on another site must not be able to do this (see `origin_allowed`).
 
-The call to GitHub needs a token of its own (`CODESPACE_STOP_TOKEN`); without it the page says which setting
-is missing. The token is never part of an answer, a log line or an error.
+The call to GitHub needs a token with the permission "Codespaces lifecycle admin": `CODESPACE_STOP_TOKEN`, or
+`GITHUB_RENDER_TOKEN` when that is empty. Without either the page says which setting is missing. The token is never part of an answer, a log line or an error.
 """
 import sqlite3
 from dataclasses import replace

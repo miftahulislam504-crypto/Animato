@@ -101,7 +101,8 @@ def _explain(status: int, text: str, doing: str) -> str:
 
 
 _CODESPACE_HINTS = {
-    401: "GitHub did not accept the token. Check CODESPACE_STOP_TOKEN and that it has not expired.",
+    401: "GitHub did not accept the token. Check CODESPACE_STOP_TOKEN (or GITHUB_RENDER_TOKEN, which is used when it is empty) "
+         "and that it has not expired.",
     403: "GitHub refused this. The token needs the permission \"Codespaces lifecycle admin\" (read and write) "
          "and must belong to the person who owns this Codespace.",
     404: "GitHub could not find this Codespace. It may already be stopped or deleted, or the token belongs to "

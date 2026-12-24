@@ -4,14 +4,16 @@ GitHub is imitated by a small server on localhost that records what it is asked.
 documentation (`POST /user/codespaces/{name}/stop`), not checked against GitHub itself.
 """
 import json
+import os
 import tempfile
 import threading
 import unittest
+from unittest import mock
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from app import codespace
-from app.config import Settings
+from app.config import Settings, get_settings
 from app.database import connect, init_db
 from app.render_engine.github_api import GitHubClient, GitHubConfig, GitHubError
 from app.repositories import batches as batches_repo
@@ -27,6 +29,36 @@ except ImportError:  # fastapi, pydantic or httpx is not installed in this envir
 
 NAME = "bold-space-carnival-x7"
 TOKEN = "codespace-token-abc123"
+
+
+class TokenFromEnvironmentTests(unittest.TestCase):
+    """CODESPACE_STOP_TOKEN wins; the render token is used when it is empty, so one token can serve both."""
+
+    def settings(self, **env):
+        values = {"CODESPACE_NAME": NAME, "CODESPACE_STOP_TOKEN": "", "GITHUB_RENDER_TOKEN": "", **env}
+        with mock.patch.dict(os.environ, values):
+            get_settings.cache_clear()
+            try:
+                return get_settings()
+            finally:
+                get_settings.cache_clear()
+
+    def test_the_stop_token_is_used_when_it_is_set(self):
+        settings = self.settings(CODESPACE_STOP_TOKEN=" stop-1 ", GITHUB_RENDER_TOKEN="render-1")
+        self.assertEqual(settings.codespace_token, "stop-1")
+
+    def test_the_render_token_is_used_when_the_stop_token_is_empty(self):
+        settings = self.settings(GITHUB_RENDER_TOKEN="render-1")
+        self.assertEqual(settings.codespace_token, "render-1")
+        self.assertEqual(codespace.missing_settings(settings), [])
+
+    def test_with_neither_the_missing_setting_is_named(self):
+        settings = self.settings()
+        self.assertEqual(settings.codespace_token, "")
+        self.assertEqual(codespace.missing_settings(settings), ["CODESPACE_STOP_TOKEN"])
+
+    def test_the_token_is_not_in_the_settings_repr(self):
+        self.assertNotIn("render-secret", repr(self.settings(GITHUB_RENDER_TOKEN="render-secret")))
 
 
 class FakeCodespaces:

@@ -59,7 +59,8 @@ class Settings:
     groq: GroqSettings = GroqSettings()
     # Stopping the Codespace this API runs in, from the page (see app/codespace.py). `codespace_name` is set by
     # Codespaces itself (CODESPACE_NAME); outside a Codespace it is empty and the page shows no button. The token
-    # is its own secret and is kept out of `repr`, so it cannot end up in a log line or a traceback.
+    # is CODESPACE_STOP_TOKEN, or GITHUB_RENDER_TOKEN when that is empty (one token may serve both, if it has both
+    # permissions). It is kept out of `repr`, so it cannot end up in a log line or a traceback.
     codespace_name: str = ""
     codespace_token: str = field(default="", repr=False)
     # The shared token the web page must send (see app/auth.py). Empty: the API is open, as on a laptop.
@@ -130,7 +131,7 @@ def get_settings() -> Settings:
             callback_secret=os.getenv("GITHUB_CALLBACK_SECRET", "").strip(),
         ),
         codespace_name=os.getenv("CODESPACE_NAME", "").strip(),
-        codespace_token=os.getenv("CODESPACE_STOP_TOKEN", "").strip(),
+        codespace_token=(os.getenv("CODESPACE_STOP_TOKEN") or os.getenv("GITHUB_RENDER_TOKEN") or "").strip(),
         api_token=os.getenv("API_TOKEN", "").strip(),
         elevenlabs=ElevenLabsSettings(
             api_key=os.getenv("ELEVENLABS_API_KEY", "").strip(),

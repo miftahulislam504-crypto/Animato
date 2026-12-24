@@ -98,7 +98,8 @@ Codespace চালু থাকলে আপনার বিনামূল্�
 **একবার সাজানো:**
 
 1. https://github.com/settings/personal-access-tokens-এ একটি fine-grained token বানান; account permission-এ **Codespaces lifecycle admin** (read and write) দিন।
-2. repo-র **Settings → Secrets and variables → Codespaces**-এ `CODESPACE_STOP_TOKEN` নামে সেটি রাখুন (repo-তে বা `.env` ফাইলে নয়)।
+2. repo-র **Settings → Secrets and variables → Codespaces**-এ `CODESPACE_STOP_TOKEN` নামে সেটি রাখুন। `apps/api/.env`-এও রাখা যায় (git সেটি নেয় না), তবে secret বেশি নিরাপদ। repo-তে বা commit হয় এমন ফাইলে কখনো নয়।
+   একই token-এ যদি Actions ও Contents (read and write)-ও থাকে, তাহলে `GITHUB_RENDER_TOKEN`-এ সেটি দিয়ে `CODESPACE_STOP_TOKEN` খালি রাখলেও চলে: খালি থাকলে ওই token-ই ব্যবহার হয়।
 3. Codespace নতুন করে খুলুন বা API restart করুন। token না থাকলে বার বলে কোন setting বাকি।
 
 **বাটন চাপলে:**
